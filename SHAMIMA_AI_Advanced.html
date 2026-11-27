@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SHAMIMA AI</title>
+<style>
+:root{--bg:#07111f;--panel:#101f33;--line:#24415f;--cyan:#55e6ff;--pink:#d78cff;--text:#edf7ff;--muted:#9eb4c9}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at top,#15314d,#07111f 55%);color:var(--text);font-family:Arial,sans-serif;min-height:100vh}
+.app{max-width:760px;margin:auto;padding:18px}.head{text-align:center;padding:18px 10px}
+.logo{width:76px;height:76px;border:2px solid var(--cyan);border-radius:50%;display:grid;place-items:center;margin:0 auto 12px;box-shadow:0 0 25px #55e6ff55;font-size:30px;color:var(--cyan)}
+h1{letter-spacing:5px;margin:8px 0;color:var(--cyan)}.sub{color:var(--muted);font-size:13px}
+.panel{background:#0e1c2dcc;border:1px solid var(--line);border-radius:18px;padding:14px;box-shadow:0 12px 35px #0005}
+.status{font-size:12px;color:var(--muted);margin-bottom:10px}.chat{height:48vh;min-height:300px;overflow:auto;padding:4px;display:flex;flex-direction:column;gap:10px}
+.msg{max-width:88%;padding:11px 13px;border-radius:14px;line-height:1.45;white-space:pre-wrap;overflow-wrap:anywhere}
+.bot{align-self:flex-start;background:#172d45;border:1px solid #294d6c}.user{align-self:flex-end;background:#123d51;border:1px solid #28738b}
+.controls{display:flex;gap:8px;margin-top:12px}.controls input{min-width:0;flex:1;background:#081525;color:white;border:1px solid var(--line);border-radius:12px;padding:13px;font-size:15px}
+button{border:0;border-radius:12px;padding:12px 14px;background:linear-gradient(135deg,#39cde9,#8c8bff);color:#06111d;font-weight:bold;font-size:14px}
+.mic{width:100%;margin-top:10px;background:linear-gradient(135deg,#d78cff,#55e6ff)}.tools{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.tools button{background:#18334d;color:var(--text);border:1px solid var(--line);font-weight:normal}
+.examples{color:var(--muted);font-size:12px;line-height:1.6;margin-top:12px}
+.note{font-size:11px;color:var(--muted);line-height:1.5;margin-top:12px}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="head">
+    <div class="logo">S</div>
+    <h1>SHAMIMA</h1>
+    <div class="sub">HINDI VOICE ASSISTANT · READY</div>
+  </header>
+  <main class="panel">
+    <div class="status" id="status">स्थिति: तैयार · माइक दबाकर बोलें</div>
+    <div class="chat" id="chat" aria-live="polite">
+      <div class="msg bot">नमस्ते! मैं SHAMIMA हूँ। 😊\nमुझसे समय, तारीख, सामान्य सवाल या फोन पर वेबसाइट खोलने के लिए कहें।</div>
+    </div>
+    <form class="controls" id="form">
+      <input id="entry" autocomplete="off" placeholder="यहाँ अपना संदेश लिखें..." aria-label="अपना संदेश लिखें">
+      <button type="submit">भेजें</button>
+    </form>
+    <button class="mic" id="mic">🎙️ बोलने के लिए दबाएँ</button>
+    <div class="tools">
+      <button id="voice">🔊 आवाज़: चालू</button>
+      <button id="help">कमांड मदद</button>
+      <button id="clear">चैट साफ़ करें</button>
+    </div>
+    <div class="examples">उदाहरण: “समय बताओ”, “आज की तारीख बताओ”, “यूट्यूब खोलो”, “गूगल पर मौसम खोजो”, “तुम्हारा नाम क्या है?”</div>
+    <div class="note">ध्यान दें: यह ऑफलाइन नियम-आधारित सहायक है, असली ऑनलाइन AI नहीं। माइक Chrome में तभी चलेगा जब आप बटन दबाएँ और पेज खुला हो।</div>
+  </main>
+</div>
+<script>
+(() => {
+ const chat=document.getElementById('chat'), status=document.getElementById('status');
+ const entry=document.getElementById('entry'), mic=document.getElementById('mic');
+ let voiceOn=true, recognition=null, listening=false;
+ const add=(text,who='bot')=>{const d=document.createElement('div');d.className='msg '+who;d.textContent=text;chat.appendChild(d);chat.scrollTop=chat.scrollHeight;};
+ const speak=(text)=>{if(!voiceOn||!('speechSynthesis' in window))return; window.speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);u.lang='hi-IN';u.rate=0.95;const voices= speechSynthesis.getVoices();const hindi=voices.find(v=>v.lang && v.lang.toLowerCase().startsWith('hi'));if(hindi)u.voice=hindi;speechSynthesis.speak(u);};
+ const clean=s=>s.toLowerCase().normalize('NFKC').replace(/[.,!?।:;'"“”]/g,' ').replace(/\s+/g,' ').trim();
+ const includesAny=(s,arr)=>arr.some(x=>s.includes(x));
+ const helpText='आप ये कह सकते हैं:\n• समय बताओ\n• आज की तारीख बताओ\n• यूट्यूब खोलो\n• गूगल खोलो\n• इंस्टाग्राम खोलो\n• व्हाट्सऐप खोलो\n• गूगल पर क्रिकेट खोजो\n• मेरा नाम क्या है\n• तुम क्या कर सकती हो';
+ function answer(raw){
+   const s=clean(raw);
+   if(!s)return 'कृपया कुछ बोलें या लिखें।';
+   if(includesAny(s,['help','मदद','कमांड','क्या बोल','क्या कह']))return helpText;
+   if(includesAny(s,['hello','हेलो','नमस्ते','नमस्कार','सलाम','हाय']))return 'नमस्ते! बताइए, मैं आपकी क्या मदद करूँ?';
+   if(includesAny(s,['तुम्हारा नाम','आपका नाम','नाम क्या','who are you','your name']))return 'मेरा नाम SHAMIMA है।';
+   if(includesAny(s,['समय','टाइम','time','कितने बजे']))return 'अभी समय है '+new Date().toLocaleTimeString('hi-IN',{hour:'numeric',minute:'2-digit'})+'.';
+   if(includesAny(s,['तारीख','दिनांक','date','आज कौन सा दिन']))return 'आज '+new Date().toLocaleDateString('hi-IN',{weekday:'long',year:'numeric',month:'long',day:'numeric'})+' है।';
+   if(includesAny(s,['तुम क्या कर','क्या कर सकती','features','फीचर']))return 'मैं समय और तारीख बता सकती हूँ, सामान्य कमांड समझ सकती हूँ और आपके कहने पर वेबसाइट खोल सकती हूँ।';
+   if(includesAny(s,['यूट्यूब','youtube'])){window.open('https://www.youtube.com','_blank');return 'यूट्यूब खोल रही हूँ।';}
+   if(includesAny(s,['इंस्टाग्राम','instagram'])){window.open('https://www.instagram.com','_blank');return 'इंस्टाग्राम खोल रही हूँ।';}
+   if(includesAny(s,['व्हाट्सऐप','whatsapp'])){window.open('https://web.whatsapp.com','_blank');return 'व्हाट्सऐप वेब खोल रही हूँ।';}
+   if(includesAny(s,['गूगल खोल','google खोल','ओपन गूगल'])){window.open('https://www.google.com','_blank');return 'गूगल खोल रही हूँ।';}
+   let m=s.match(/(?:गूगल पर|google पर|search|खोजो|सर्च करो)\s+(.+)/);
+   if(m){window.open('https://www.google.com/search?q='+encodeURIComponent(m[1]),'_blank');return m[1]+' खोज रही हूँ।';}
+   if(includesAny(s,['धन्यवाद','शुक्रिया','thank you']))return 'आपका स्वागत है!';
+   if(includesAny(s,['तुम कैसी हो','कैसी हो']))return 'मैं ठीक हूँ और आपकी मदद के लिए तैयार हूँ।';
+   return 'मैंने सुना: “'+raw+'”। इस बात का जवाब अभी मेरी कमांड सूची में नहीं है। “मदद” बोलकर उपलब्ध कमांड देख सकते हैं।';
+ }
+ function send(t){const v=t.trim();if(!v)return;add(v,'user');entry.value='';const a=answer(v);add(a,'bot');speak(a);}
+ document.getElementById('form').addEventListener('submit',e=>{e.preventDefault();send(entry.value);});
+ document.getElementById('help').onclick=()=>{const a=helpText;add(a);speak(a);};
+ document.getElementById('clear').onclick=()=>{chat.innerHTML='';add('चैट साफ़ हो गई। बताइए, क्या करना है?');};
+ document.getElementById('voice').onclick=()=>{voiceOn=!voiceOn;document.getElementById('voice').textContent='🔊 आवाज़: '+(voiceOn?'चालू':'बंद');if(!voiceOn&&'speechSynthesis'in window)speechSynthesis.cancel();};
+ const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+ if(SR){
+   recognition=new SR();recognition.lang='hi-IN';recognition.continuous=false;recognition.interimResults=false;
+   recognition.onstart=()=>{listening=true;status.textContent='स्थिति: सुन रही हूँ… अब बोलें';mic.textContent='🔴 सुन रही हूँ…';};
+   recognition.onresult=e=>{const heard=e.results[0][0].transcript;status.textContent='आपने कहा: '+heard;send(heard);};
+   recognition.onerror=e=>{const messages={'not-allowed':'माइक की अनुमति नहीं मिली। Chrome की Site settings में Microphone अनुमति दें।','no-speech':'आवाज़ सुनाई नहीं दी। फिर से कोशिश करें।','network':'Speech सेवा के लिए इंटरनेट कनेक्शन जाँचें।','language-not-supported':'यह भाषा उपलब्ध नहीं है।'};status.textContent='समस्या: '+(messages[e.error]||e.error);};
+   recognition.onend=()=>{listening=false;mic.textContent='🎙️ बोलने के लिए दबाएँ';};
+   mic.onclick=()=>{if(listening){recognition.stop();return;}try{recognition.start();}catch(e){status.textContent='माइक दोबारा शुरू करने के लिए कुछ पल रुकें।';}};
+ }else{mic.disabled=true;mic.textContent='इस ब्राउज़र में वॉइस पहचान उपलब्ध नहीं';status.textContent='स्थिति: वॉइस पहचान सपोर्ट नहीं है। लिखकर इस्तेमाल करें।';}
+})();
+</script>
+</body>
+</html>
